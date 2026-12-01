@@ -8,6 +8,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -74,11 +75,14 @@ class CepViewModelJUnit5Test {
         val expectedAddress = Address(
             zipCode = "01001-000",
             street = "Praça da Sé",
+            complement = "",
             neighborhood = "Sé",
             city = "São Paulo",
-            state = "SP",
+            stateAbbreviation = "SP",
+            state = "São Paulo",
         )
-        coEvery { getAddressByCep("01001-000") } returns Result.success(expectedAddress)
+        val lookupDeferred = CompletableDeferred<Result<Address>>()
+        coEvery { getAddressByCep("01001-000") } coAnswers { lookupDeferred.await() }
 
         val handle = SavedStateHandle()
         val viewModel = CepViewModel(getAddressByCep, getSavedAddresses, handle)
@@ -89,6 +93,7 @@ class CepViewModelJUnit5Test {
         assertEquals(CepUiState.Loading, viewModel.screenState.value.status)
         assertEquals("01001-000", viewModel.screenState.value.input)
 
+        lookupDeferred.complete(Result.success(expectedAddress))
         advanceUntilIdle()
 
         assertEquals(CepUiState.Success(expectedAddress), viewModel.screenState.value.status)

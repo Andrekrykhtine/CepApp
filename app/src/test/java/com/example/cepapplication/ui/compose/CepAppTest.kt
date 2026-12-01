@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
@@ -51,7 +52,7 @@ class CepAppTest {
         composeRule.onNodeWithText("CEPs armazenados").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Voltar").performClick()
         composeRule.onNodeWithText("Busca CEP").assertIsDisplayed()
-        composeRule.onNode(hasSetTextAction()).assertTextEquals("01001-")
+        composeRule.onNode(hasSetTextAction()).assertTextEquals("CEP", "01001")
     }
 
     @Test
@@ -63,7 +64,7 @@ class CepAppTest {
         assertEquals(0, repository.lookupCalls)
         assertEquals(0, ShadowToast.shownToastCount())
 
-        composeRule.onNodeWithText("CEPs armazenados").performClick()
+        composeRule.onNodeWithText("CEPs armazenados").performScrollTo().performClick()
         composeRule.onNodeWithContentDescription("Voltar").performClick()
         assertEquals(0, repository.lookupCalls)
         assertEquals(0, ShadowToast.shownToastCount())
@@ -74,7 +75,7 @@ class CepAppTest {
         launch(savedInput = "01001-")
         composeRule.waitForIdle()
 
-        composeRule.onNode(hasSetTextAction()).assertTextEquals("01001-")
+        composeRule.onNode(hasSetTextAction()).assertTextEquals("CEP", "01001-")
         assertEquals(0, repository.lookupCalls)
         assertEquals(0, ShadowToast.shownToastCount())
     }
@@ -119,7 +120,7 @@ class CepAppTest {
         composeRule.waitForIdle()
         ShadowToast.reset()
 
-        composeRule.onNodeWithText("CEPs armazenados").performClick()
+        composeRule.onNodeWithText("CEPs armazenados").performScrollTo().performClick()
         waitForToast(R.string.error_unexpected)
 
         composeRule.onNodeWithText("CEPs consultados").assertIsDisplayed()

@@ -286,8 +286,10 @@ class ConsultaCepFlowTest {
             runCurrent()
             repository.getAddress(a.zipCode)
             advanceUntilIdle()
-            withTimeout(5_000) {
-                expectedOrder.await()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default.limitedParallelism(1)) {
+                withTimeout(5_000) {
+                    expectedOrder.await()
+                }
             }
 
             observation.cancel()

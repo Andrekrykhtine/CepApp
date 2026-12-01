@@ -3,6 +3,11 @@ package com.example.cepapplication
 import android.os.Looper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assert
@@ -15,6 +20,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -63,6 +69,7 @@ class ConsultaCepUiTest {
 
     private lateinit var fixture: IsolatedRoomDatabase
     private lateinit var viewModel: CepViewModel
+    private var screenContent by mutableStateOf<(@Composable () -> Unit)?>(null)
     private val requests = mutableListOf<String>()
     private var failure: Throwable? = null
     private var gate: CompletableDeferred<Unit>? = null
@@ -89,9 +96,14 @@ class ConsultaCepUiTest {
             getSavedAddresses = GetSavedAddressesUseCase(repository),
             savedStateHandle = SavedStateHandle(),
         )
+        screenContent = {
+            key(viewModel) {
+                CepApp(viewModel = viewModel)
+            }
+        }
         composeRule.setContent {
             CepTheme {
-                CepApp(viewModel = viewModel)
+                screenContent?.invoke()
             }
         }
         awaitUi { viewModel.savedAddressesState.value.hasLoaded }
@@ -123,7 +135,7 @@ class ConsultaCepUiTest {
     private fun search(cep: String) {
         input().performTextClearance()
         input().performTextInput(cep)
-        composeRule.onNodeWithText("Consultar e salvar").performClick()
+        composeRule.onNodeWithText("Consultar e salvar").performScrollTo().performClick()
         idle()
     }
 
@@ -147,7 +159,7 @@ class ConsultaCepUiTest {
     private fun rows() = runBlocking { fixture.database.addressDao().observeAll().first() }
 
     private fun openList() {
-        composeRule.onNodeWithText("CEPs armazenados").performClick()
+        composeRule.onNodeWithText("CEPs armazenados").performScrollTo().performClick()
         composeRule.onNodeWithText("CEPs armazenados").assertIsDisplayed()
     }
 
@@ -159,22 +171,23 @@ class ConsultaCepUiTest {
     @Test
     fun mascaraValidacaoLoadingSeteCamposELimpeza() {
         input().performTextInput("a00123b456789")
-        input().assertTextEquals("00123-456")
+        input().assertTextEquals("CEP", "00123-456")
         input().performTextClearance()
         input().performTextInput("0100100099")
-        input().assertTextEquals("01001-000")
+        input().assertTextEquals("CEP", "01001-000")
 
         search("123")
         awaitToast(R.string.error_invalid_zip_code)
-        input().assertTextEquals("123")
+        input().assertTextEquals("CEP", "123")
         composeRule.onNodeWithText("Digite um CEP válido").assertDoesNotExist()
         assertTrue(requests.isEmpty())
         assertTrue(rows().isEmpty())
 
+        ShadowToast.reset()
         gate = CompletableDeferred()
         search("01001000")
         awaitUi { requests.isNotEmpty() }
-        input().assertIsNotEnabled()
+        composeRule.onNodeWithText("01001-000").assertIsNotEnabled()
         composeRule.onNodeWithText("Consultar e salvar").assertIsNotEnabled()
         composeRule
             .onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
@@ -183,10 +196,10 @@ class ConsultaCepUiTest {
         awaitSuccess()
         input().assertIsEnabled()
         composeRule.onNodeWithText("Consultar e salvar").assertIsEnabled()
-        input().assertTextEquals("")
+        input().assertTextEquals("CEP", "")
         assertEquals(7, activityAddressLines(a).size)
         activityAddressLines(a).forEach { line ->
-            composeRule.onNodeWithText(line).assertIsDisplayed()
+            composeRule.onNodeWithText(line).performScrollTo().assertIsDisplayed()
         }
         awaitToast(R.string.toast_zip_code_saved)
         assertEquals(1, ShadowToast.shownToastCount())
@@ -206,7 +219,7 @@ class ConsultaCepUiTest {
         awaitError()
         awaitToast(R.string.error_unexpected)
         assertEquals(1, ShadowToast.shownToastCount())
-        input().assertTextEquals("20040-002")
+        input().assertTextEquals("CEP", "20040-002")
         activityAddressLines(a).forEach { line ->
             composeRule.onNodeWithText(line).assertIsDisplayed()
         }
@@ -218,7 +231,7 @@ class ConsultaCepUiTest {
         openList()
         back()
         assertEquals(1, ShadowToast.shownToastCount())
-        input().assertTextEquals("20040-00")
+        input().assertTextEquals("CEP", "20040-00")
         failure = null
         search(b.zipCode)
         awaitSuccess()
@@ -245,7 +258,7 @@ class ConsultaCepUiTest {
         search("99999999")
         awaitError()
         awaitToast(R.string.error_zip_code_not_found)
-        input().assertTextEquals("99999-999")
+        input().assertTextEquals("CEP", "99999-999")
         composeRule.onNodeWithText("CEP não encontrado").assertDoesNotExist()
         assertEquals(listOf(a.zipCode), rows().map { it.zipCode })
         activityAddressLines(a).forEach { line ->
@@ -308,7 +321,7 @@ class ConsultaCepUiTest {
         assertEquals(listOf(a.zipCode, b.zipCode), before.map { it.zipCode })
         assertZipCodesInOrder(a, b)
         activityAddressLines(a).forEach { line ->
-            composeRule.onNodeWithText(line).assertIsDisplayed()
+            composeRule.onAllNodesWithText(line).onFirst().performScrollTo().assertIsDisplayed()
         }
         back()
         assertEquals(before, rows())
@@ -317,7 +330,7 @@ class ConsultaCepUiTest {
         activityAddressLines(a).forEach { line ->
             composeRule.onNodeWithText(line).assertIsDisplayed()
         }
-        input().assertTextEquals("")
+        input().assertTextEquals("CEP", "")
     }
 
     @Test
@@ -331,8 +344,8 @@ class ConsultaCepUiTest {
         viewModel.viewModelScope.cancel()
         ShadowToast.reset()
         viewModel = createViewModel(SavedStateHandle(mapOf("cep_input" to "20040-00")))
-        composeRule.setContent {
-            CepTheme {
+        screenContent = {
+            key(viewModel) {
                 CepApp(viewModel = viewModel)
             }
         }
@@ -341,9 +354,9 @@ class ConsultaCepUiTest {
             viewModel.savedAddressesState.value.hasLoaded &&
                 viewModel.screenState.value.lastSuccessfulAddress == a
         }
-        composeRule.onNode(hasSetTextAction()).assertTextEquals("20040-00")
+        composeRule.onNode(hasSetTextAction()).assertTextEquals("CEP", "20040-00")
         activityAddressLines(a).forEach { line ->
-            composeRule.onNodeWithText(line).assertIsDisplayed()
+            composeRule.onNodeWithText(line).performScrollTo().assertIsDisplayed()
         }
         assertEquals(requestsBeforeRecreation, requests)
         assertEquals(0, ShadowToast.shownToastCount())
@@ -351,16 +364,14 @@ class ConsultaCepUiTest {
 
     @Test
     fun alturaReduzidaMantemRolagemEAcaoDeListaAlcancavel() {
-        composeRule.setContent {
-            CepTheme {
-                Box(modifier = Modifier.size(320.dp, 240.dp)) {
-                    SearchScreen(
-                        state = com.example.cepapplication.ui.CepScreenState(lastSuccessfulAddress = a),
-                        onInputChange = {},
-                        onSearch = {},
-                        onOpenSaved = {},
-                    )
-                }
+        screenContent = {
+            Box(modifier = Modifier.size(320.dp, 240.dp)) {
+                SearchScreen(
+                    state = com.example.cepapplication.ui.CepScreenState(lastSuccessfulAddress = a),
+                    onInputChange = {},
+                    onSearch = {},
+                    onOpenSaved = {},
+                )
             }
         }
 

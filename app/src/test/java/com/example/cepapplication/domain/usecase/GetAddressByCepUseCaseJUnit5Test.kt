@@ -32,9 +32,11 @@ class GetAddressByCepUseCaseJUnit5Test {
         val expectedAddress = Address(
             zipCode = "01001-000",
             street = "Praça da Sé",
+            complement = "",
             neighborhood = "Sé",
             city = "São Paulo",
-            state = "SP",
+            stateAbbreviation = "SP",
+            state = "São Paulo",
         )
         coEvery { repository.getAddress("01001000") } returns expectedAddress
 

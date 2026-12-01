@@ -80,7 +80,7 @@ class SearchScreenTest {
             }
         }
 
-        composeRule.onNode(hasSetTextAction()).assertIsNotEnabled()
+        composeRule.onNodeWithText("01001-000").assertIsNotEnabled()
         composeRule.onNodeWithText("Consultar e salvar").assertIsNotEnabled()
         composeRule.onNodeWithText("CEPs armazenados").assertIsEnabled()
         composeRule
@@ -95,10 +95,11 @@ class SearchScreenTest {
             status = CepUiState.Success(address()),
             lastSuccessfulAddress = address(),
         )
+        var state by mutableStateOf(successState)
         composeRule.setContent {
             CepTheme {
                 SearchScreen(
-                    state = successState,
+                    state = state,
                     onInputChange = {},
                     onSearch = {},
                     onOpenSaved = {},
@@ -108,20 +109,10 @@ class SearchScreenTest {
         composeRule.onNodeWithText("Último CEP consultado").assertIsDisplayed()
         composeRule.onNodeWithText("CEP: 01001-000").assertIsDisplayed()
 
-        val errorState = successState.copy(
+        state = successState.copy(
             status = CepUiState.Error(IllegalStateException("falha")),
             input = "20000-000",
         )
-        composeRule.setContent {
-            CepTheme {
-                SearchScreen(
-                    state = errorState,
-                    onInputChange = {},
-                    onSearch = {},
-                    onOpenSaved = {},
-                )
-            }
-        }
         composeRule.onNodeWithText("20000-000").assertIsDisplayed()
         composeRule.onNodeWithText("CEP: 01001-000").assertIsDisplayed()
     }

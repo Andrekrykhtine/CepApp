@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -102,7 +102,9 @@ class AddressDatabaseMigrationTest {
         }
     }
 
-    private fun newDatabaseName(): String = "migration-t001-${UUID.randomUUID()}.db".also {
+    private val databaseCounter = AtomicInteger(0)
+
+    private fun newDatabaseName(): String = "m-${databaseCounter.incrementAndGet()}.db".also {
         databaseNames.add(it)
     }
 

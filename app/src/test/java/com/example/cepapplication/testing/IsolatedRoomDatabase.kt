@@ -3,7 +3,7 @@ package com.example.cepapplication.testing
 import android.content.Context
 import androidx.room.Room
 import com.example.cepapplication.data.local.AddressDatabase
-import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 class IsolatedRoomDatabase private constructor(
     private val context: Context,
@@ -24,8 +24,10 @@ class IsolatedRoomDatabase private constructor(
     }
 
     companion object {
+        private val counter = AtomicInteger(0)
+
         fun create(context: Context, beforeClose: () -> Unit = {}): IsolatedRoomDatabase {
-            val name = "addresses-test-${UUID.randomUUID()}.db"
+            val name = "db-${counter.incrementAndGet()}.db"
             val database = Room.databaseBuilder(
                 context.applicationContext,
                 AddressDatabase::class.java,

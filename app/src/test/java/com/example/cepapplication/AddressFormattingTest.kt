@@ -5,7 +5,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.cepapplication.domain.model.Address
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class AddressFormattingTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 

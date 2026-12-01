@@ -1,20 +1,20 @@
 package com.example.cepapplication.ui.compose
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.hasScrollAction
-import androidx.compose.ui.test.assertHasScrollAction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -80,7 +80,7 @@ class SearchScreenTest {
             }
         }
 
-        composeRule.onNode(hasSetTextAction()).assertIsNotEnabled()
+        composeRule.onNodeWithText("01001-000").assertIsNotEnabled()
         composeRule.onNodeWithText("Consultar e salvar").assertIsNotEnabled()
         composeRule.onNodeWithText("CEPs armazenados").assertIsEnabled()
         composeRule
@@ -95,10 +95,11 @@ class SearchScreenTest {
             status = CepUiState.Success(address()),
             lastSuccessfulAddress = address(),
         )
+        var state by mutableStateOf(successState)
         composeRule.setContent {
             CepTheme {
                 SearchScreen(
-                    state = successState,
+                    state = state,
                     onInputChange = {},
                     onSearch = {},
                     onOpenSaved = {},
@@ -108,20 +109,10 @@ class SearchScreenTest {
         composeRule.onNodeWithText("Último CEP consultado").assertIsDisplayed()
         composeRule.onNodeWithText("CEP: 01001-000").assertIsDisplayed()
 
-        val errorState = successState.copy(
+        state = successState.copy(
             status = CepUiState.Error(IllegalStateException("falha")),
             input = "20000-000",
         )
-        composeRule.setContent {
-            CepTheme {
-                SearchScreen(
-                    state = errorState,
-                    onInputChange = {},
-                    onSearch = {},
-                    onOpenSaved = {},
-                )
-            }
-        }
         composeRule.onNodeWithText("20000-000").assertIsDisplayed()
         composeRule.onNodeWithText("CEP: 01001-000").assertIsDisplayed()
     }
@@ -141,7 +132,7 @@ class SearchScreenTest {
             }
         }
 
-        composeRule.onNode(hasScrollAction()).assertHasScrollAction()
+        composeRule.onNode(hasScrollAction()).assert(hasScrollAction())
         composeRule.onNodeWithText("CEPs armazenados").performScrollTo().assertIsDisplayed()
     }
 
